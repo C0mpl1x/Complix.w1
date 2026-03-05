@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Complix_Signals Mini App</title>
+
+  <!-- Telegram WebApp API -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    /* =============== THEME + RESET =============== */
+    :root{
+      --tg-bg: var(--tg-theme-bg-color, #0b0f1a);
+      --tg-text: var(--tg-theme-text-color, rgba(255,255,255,.92));
+      --tg-hint: var(--tg-theme-hint-color, rgba(255,255,255,.62));
+      --tg-link: var(--tg-theme-link-color, #4aa3ff);
+      --tg-btn: var(--tg-theme-button-color, #2ea6ff);
+      --tg-btn-text: var(--tg-theme-button-text-color, #081521);
+
+      --bg0: #070914;
+      --bg1: #0a1022;
+      --stroke: rgba(255,255,255,.10);
+      --stroke2: rgba(255,255,255,.07);
+      --shadow: 0 24px 70px rgba(0,0,0,.55);
+
+      --brandA: #a56bff;
+      --brandB: #33d0ff;
+
+      --green: #2bd070;
+      --green2:#1fb65d;
+
+      --blue:#0b78d6;
+      --blue2:#0a67bb;
+
+      --red:#8b2a1d;
+
+      --radius: 18px;
+      --radius2: 14px;
+
+      --easeOut: cubic-bezier(.16,1,.3,1);
+      --easeInOut: cubic-bezier(.68,0,.32,1);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      color: var(--tg-text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1100px 600px at 15% 10%, rgba(165,107,255,.22), transparent 55%),
+        radial-gradient(900px 500px at 85% 20%, rgba(51,208,255,.14), transparent 60%),
+        radial-gradient(900px 500px at 50% 90%, rgba(255,180,80,.08), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 22px;
+      overflow-x:hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* =============== APP SHELL =============== */
+    .app{
+      width: min(980px, 100%);
+      border-radius: var(--radius);
+      border: 1px solid var(--stroke2);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.025));
+      box-shadow: var(--shadow), 0 0 0 1px rgba(255,255,255,.04) inset;
+      overflow:hidden;
+      position:relative;
+      isolation:isolate;
+    }
+    .app::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(400px 140px at 20% 10%, rgba(165,107,255,.18), transparent 60%),
+        radial-gradient(420px 160px at 80% 10%, rgba(51,208,255,.14), transparent 60%);
+      pointer-events:none;
+      z-index:-1;
+      filter: blur(0.2px);
+    }
+
+    /* =============== TOP BAR =============== */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--stroke2);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      gap: 10px;
+    }
+    .brandRow{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      min-width: 220px;
+    }
+    .logoMark{
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), transparent 55%),
+        linear-gradient(135deg, rgba(51,208,255,.9), rgba(165,107,255,.95));
+      box-shadow:
+        0 18px 40px rgba(0,0,0,.25),
+        0 0 0 6px rgba(165,107,255,.12);
+      border: 1px solid rgba(255,255,255,.14);
+      position:relative;
+    }
+    .logoMark::after{
+      content:"";
+      position:absolute;
+      inset: 10px 9px 9px 10px;
+      border-radius: 9px;
+      background: rgba(0,0,0,.22);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.10) inset;
+      transform: rotate(8deg);
+    }
+    .titleWrap{ display:flex; flex-direction:column; line-height:1.05; }
+    .title{
+      font-weight: 950;
+      letter-spacing: .3px;
+      font-size: 14.5px;
+      opacity:.96;
+    }
+    .subtitle{
+      font-size: 12px;
+      color: var(--tg-hint);
+      margin-top: 3px;
+    }
+    .topActions{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+    }
+    .icon-btn{
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--stroke2);
+      background: rgba(255,255,255,.04);
+      color: rgba(255,255,255,.9);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      transition: transform 180ms var(--easeOut), background 180ms var(--easeOut), border-color 180ms var(--easeOut);
+      user-select:none;
+    }
+    .icon-btn:hover{ background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); transform: translateY(-1px); }
+    .icon-btn:active{ transform: translateY(0px) scale(.98); }
+
+    /* =============== SMOOTHER TRANSITIONS =============== */
+    .views{
+      position: relative;
+      min-height: 720px;
+    }
+    .view{
+      display:none;
+      opacity:0;
+      transform: translateY(8px);
+      will-change: transform, opacity;
+    }
+    .view.active{
+      display:block;
+      animation: viewIn 420ms var(--easeOut) forwards;
+    }
+    .view.leaving{
+      display:block;
+      animation: viewOut 260ms var(--easeInOut) forwards;
+    }
+    @keyframes viewIn{
+      from { opacity:0; transform: translateY(10px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    @keyframes viewOut{
+      from { opacity:1; transform: translateY(0); }
+      to   { opacity:0; transform: translateY(10px); }
+    }
+
+    /* =============== MAIN VIEW =============== */
+    .profile{
+      padding: 16px 16px 14px;
+      border-bottom: 1px solid var(--stroke2);
+      background:
+        radial-gradient(900px 280px at 50% -50%, rgba(165,107,255,.18), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015));
+    }
+    .profileGrid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 14px;
+      align-items:center;
+    }
+    @media (max-width: 760px){
+      .profileGrid{ grid-template-columns: 1fr; }
+    }
+    .userRow{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      min-width: 240px;
+    }
+    .avatar{
+      width: 56px; height:56px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.40), transparent 55%),
+        linear-gradient(135deg, rgba(51,208,255,.75), rgba(165,107,255,.85));
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow:
+        0 18px 44px rgba(0,0,0,.25),
+        0 0 0 7px rgba(51,208,255,.08);
+      position:relative;
+      flex: 0 0 auto;
+    }
+    .status-dot{
+      position:absolute;
+      bottom: 8px; right: 8px;
+      width: 10px; height:10px;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(0,0,0,.25), 0 0 22px rgba(43,208,112,.35);
+    }
+    .userInfo{ display:flex; flex-direction:column; gap: 4px; }
+    .userName{
+      margin:0;
+      font-size: 16px;
+      font-weight: 950;
+      letter-spacing:.2px;
+      color: rgba(255,255,255,.92);
+    }
+    .userMeta{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+      font-size: 12px;
+      color: var(--tg-hint);
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke2);
+      background: rgba(255,255,255,.035);
+      box-shadow: 0 0 26px rgba(165,107,255,.14);
+      justify-content:center;
+      font-weight: 900;
+      letter-spacing:.6px;
+      font-size: 11.5px;
+      color: rgba(255,255,255,.88);
+    }
+    .badgeDot{
+      width: 8px; height:8px;
+      border-radius: 3px;
+      background: rgba(51,208,255,.95);
+      box-shadow: 0 0 16px rgba(51,208,255,.55);
+    }
+    .controls{
+      margin-top: 14px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .field{
+      flex: 1;
+      min-width: 220px;
+      display:flex;
+      gap: 10px;
+    }
+    .search{
+      flex:1;
+      border-radius: 14px;
+      border:1px solid var(--stroke2);
+      background: rgba(0,0,0,.20);
+      color: rgba(255,255,255,.92);
+      padding: 11px 12px;
+      outline:none;
+      transition: border-color 180ms var(--easeOut), background 180ms var(--easeOut);
+    }
+    .search:focus{ border-color: rgba(51,208,255,.35); background: rgba(0,0,0,.26); }
+    .select{
+      border-radius: 14px;
+      border:1px solid var(--stroke2);
+      background: rgba(0,0,0,.20);
+      color: rgba(255,255,255,.92);
+      padding: 11px 12px;
+      outline:none;
+      cursor:pointer;
+      transition: border-color 180ms var(--easeOut), background 180ms var(--easeOut);
+      min-width: 160px;
+    }
+    .select:focus{ border-color: rgba(165,107,255,.35); background: rgba(0,0,0,.26); }
+    .content{ padding: 16px; }
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 760px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+    .card{
+      border-radius: var(--radius);
+      border: 1px solid var(--stroke2);
+      background:
+        radial-gradient(900px 240px at 20% 0%, rgba(51,208,255,.10), transparent 55%),
+        radial-gradient(900px 240px at 80% 0%, rgba(165,107,255,.11), transparent 55%),
+        linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      overflow:hidden;
+      position:relative;
+      box-shadow: 0 18px 55px rgba(0,0,0,.35);
+      transition: transform 220ms var(--easeOut), border-color 220ms var(--easeOut);
+    }
+    .card:hover{ transform: translateY(-2px); border-color: rgba(255,255,255,.14); }
+    .hot{
+      position:absolute;
+      top: 12px; right: 12px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 1000;
+      letter-spacing:.8px;
+      color: rgba(20,10,0,.92);
+      background: linear-gradient(180deg, #ffd06a, #ff8a2c);
+      box-shadow: 0 18px 40px rgba(255,140,35,.22);
+      border: 1px solid rgba(255,255,255,.20);
+      user-select:none;
+    }
+    .thumb{
+      height: 142px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+    .thumb::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        radial-gradient(520px 160px at 35% 30%, rgba(51,208,255,.22), transparent 60%),
+        radial-gradient(520px 160px at 65% 30%, rgba(165,107,255,.20), transparent 60%),
+        linear-gradient(135deg, rgba(0,0,0,.08), rgba(0,0,0,.35));
+    }
+    .thumbTitle{
+      position:relative;
+      font-size: clamp(34px, 4vw, 52px);
+      font-weight: 1000;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      text-shadow: 0 16px 40px rgba(0,0,0,.42);
+      color: transparent;
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.62));
+      -webkit-background-clip:text;
+      background-clip:text;
+      user-select:none;
+    }
+    .card-body{
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--stroke2);
+      background: rgba(0,0,0,.14);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+    }
+    .card-title{
+      margin:0;
+      font-size: 14px;
+      font-weight: 950;
+      color: rgba(255,255,255,.88);
+      line-height:1.1;
+    }
+    .card-sub{
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--tg-hint);
+      font-weight: 650;
+    }
+    .open-btn{
+      border:0;
+      cursor:pointer;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-weight: 1000;
+      letter-spacing:.8px;
+      color: rgba(8,23,15,.96);
+      background: linear-gradient(180deg, var(--green), var(--green2));
+      box-shadow: 0 18px 40px rgba(43,208,112,.18);
+      transition: transform 180ms var(--easeOut), filter 180ms var(--easeOut);
+      user-select:none;
+      flex: 0 0 auto;
+      min-width: 120px;
+    }
+    .open-btn:hover{ filter: brightness(1.03); transform: translateY(-1px); }
+    .open-btn:active{ transform: translateY(0px) scale(.99); }
+
+    .footer{
+      padding: 12px 16px;
+      text-align:center;
+      border-top: 1px solid var(--stroke2);
+      background: rgba(0,0,0,.14);
+      color: rgba(255,255,255,.46);
+      font-size: 12px;
+      letter-spacing:.2px;
+    }
+
+    /* =============== LOADING SCREEN (signals) =============== */
+    .loader{
+      position:absolute;
+      inset:0;
+      display:none;
+      place-items:center;
+      z-index: 50;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(14px);
+    }
+    .loader.on{ display:grid; animation: loaderIn 220ms var(--easeOut) forwards; }
+    @keyframes loaderIn{
+      from{ opacity:0; } to{ opacity:1; }
+    }
+    .loaderCard{
+      width: min(520px, 92%);
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.12);
+      background:
+        radial-gradient(900px 220px at 30% 0%, rgba(51,208,255,.14), transparent 60%),
+        radial-gradient(900px 220px at 70% 0%, rgba(165,107,255,.16), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.04));
+      box-shadow: 0 30px 80px rgba(0,0,0,.55);
+      padding: 18px 18px 16px;
+      overflow:hidden;
+      position:relative;
+    }
+    .loaderCard::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent);
+      transform: translateX(-80%);
+      animation: shimmer 1100ms linear infinite;
+      opacity:.55;
+      pointer-events:none;
+    }
+    @keyframes shimmer{
+      to{ transform: translateX(80%); }
+    }
+    .loaderTop{
+      display:flex;
+      gap: 12px;
+      align-items:center;
+    }
+    .spinner{
+      width: 44px; height:44px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      display:grid;
+      place-items:center;
+      box-shadow: 0 18px 40px rgba(0,0,0,.28);
+      position:relative;
+      overflow:hidden;
+    }
+    .spinner::after{
+      content:"";
+      width: 18px; height:18px;
+      border-radius: 999px;
+      border: 3px solid rgba(255,255,255,.35);
+      border-top-color: rgba(255,255,255,.92);
+      animation: spin 850ms linear infinite;
+      display:block;
+    }
+    @keyframes spin{
+      to{ transform: rotate(360deg); }
+    }
+    .loaderText{
+      display:flex;
+      flex-direction:column;
+      gap: 4px;
+    }
+    .loaderTitle{
+      font-weight: 1000;
+      letter-spacing:.2px;
+      font-size: 14.5px;
+    }
+    .loaderHint{
+      font-size: 12px;
+      color: rgba(255,255,255,.62);
+      line-height:1.3;
+    }
+    .progressTrack{
+      margin-top: 14px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .progressFill{
+      height: 100%;
+      width: 30%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(51,208,255,.95), rgba(165,107,255,.95));
+      animation: progressMove 900ms var(--easeInOut) infinite alternate;
+    }
+    @keyframes progressMove{
+      from{ transform: translateX(-25%); width: 35%; }
+      to  { transform: translateX(35%);  width: 65%; }
+    }
+    .loaderFooter{
+      margin-top: 10px;
+      display:flex;
+      justify-content:space-between;
+      gap: 10px;
+      align-items:center;
+      font-size: 12px;
+      color: rgba(255,255,255,.52);
+    }
+    .pulseDot{
+      width: 8px; height:8px;
+      border-radius: 999px;
+      background: rgba(43,208,112,.95);
+      box-shadow: 0 0 20px rgba(43,208,112,.35);
+      animation: pulse 900ms var(--easeInOut) infinite;
+    }
+    @keyframes pulse{
+      0%,100%{ transform: scale(1); opacity:.9; }
+      50%{ transform: scale(1.55); opacity:.55; }
+    }
+
+    /* =============== MINES VIEW =============== */
+    .mines-wrap{ padding: 16px; }
+    .mines-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .mines-brand{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+    }
+    .brand{
+      font-weight: 1000;
+      letter-spacing:.3px;
+      font-size: 20px;
+      opacity:.95;
+    }
+    .chipPill{
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke2);
+      background: rgba(255,255,255,.03);
+      color: rgba(255,255,255,.78);
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing:.6px;
+      user-select:none;
+    }
+    .switchBtn{
+      border:0;
+      cursor:pointer;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-weight: 950;
+      color: rgba(234,245,255,.95);
+      background: linear-gradient(180deg, var(--blue), var(--blue2));
+      box-shadow: 0 18px 40px rgba(11,120,214,.18);
+      user-select:none;
+      white-space:nowrap;
+      transition: transform 180ms var(--easeOut), filter 180ms var(--easeOut);
+    }
+    .switchBtn:hover{ filter: brightness(1.03); transform: translateY(-1px); }
+    .switchBtn:active{ transform: translateY(0px) scale(.99); }
+    .switchBtn.on{ outline: 2px solid rgba(255,255,255,.12); }
+
+    .board-wrap{
+      width: min(460px, 100%);
+      margin: 0 auto;
+      border-radius: var(--radius);
+      padding: 14px;
+      background: rgba(0,0,0,.22);
+      border:1px solid var(--stroke2);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    .board{
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      padding: 10px;
+      border-radius: var(--radius2);
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.06);
+    }
+
+    /* Mines tile + reveal + WIN glow */
+    .tile{
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      overflow:hidden;
+      user-select:none;
+    }
+    .tile::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      border-radius: 12px;
+      background:
+        radial-gradient(220px 160px at 30% 20%, rgba(255,255,255,.14), transparent 55%),
+        linear-gradient(180deg, rgba(70,220,255,.34), rgba(30,170,210,.20));
+      box-shadow:
+        0 10px 18px rgba(0,0,0,.30),
+        0 0 0 2px rgba(0,0,0,.14) inset;
+      transition: opacity 975ms var(--easeOut), transform 975ms var(--easeOut), filter 975ms var(--easeOut);
+    }
+    .tile.reveal::before{
+      opacity: 0;
+      transform: scale(0.92);
+      filter: blur(0.6px);
+    }
+
+    /* glowing winning tiles (stars) */
+    .tile.win::after{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      border-radius: 14px;
+      background:
+        radial-gradient(140px 100px at 30% 30%, rgba(255,210,120,.42), transparent 60%),
+        radial-gradient(140px 100px at 70% 70%, rgba(255,120,40,.30), transparent 60%),
+        linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,0));
+      opacity: 0;
+      pointer-events:none;
+      animation: winGlow 1800ms var(--easeInOut) infinite;
+      filter: blur(.15px);
+    }
+    @keyframes winGlow{
+      0%,100%{ opacity: .20; transform: scale(1); }
+      50%{ opacity: .55; transform: scale(1.02); }
+    }
+
+    .symbol{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transform: scale(0);
+      opacity: 0;
+    }
+    .tile.reveal .symbol{
+      animation: popIn 1230ms var(--easeOut) forwards;
+    }
+    @keyframes popIn{
+      0%   { transform: scale(0.05); opacity: 0; }
+      65%  { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .symbol.star{
+      animation: popSpin 1575ms var(--easeOut) forwards;
+    }
+    @keyframes popSpin{
+      0%   { transform: scale(0.05) rotate(-35deg); opacity: 0; }
+      60%  { transform: scale(1.06) rotate(380deg); opacity: 1; }
+      100% { transform: scale(1) rotate(360deg); opacity: 1; }
+    }
+    .symbol svg{
+      width: 98%;
+      height: 98%;
+      display:block;
+      filter: drop-shadow(0 12px 14px rgba(0,0,0,.26));
+    }
+
+    .panel{
+      width: min(560px, 100%);
+      margin: 16px auto 0;
+      padding: 16px;
+      border-radius: var(--radius);
+      background: rgba(0,0,0,.22);
+      border:1px solid var(--stroke2);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      text-align:center;
+    }
+    .selector{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 18px;
+      margin-bottom: 14px;
+      color: var(--tg-hint);
+      font-weight: 800;
+      user-select:none;
+    }
+    .arrow{
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color: rgba(255,255,255,.92);
+      cursor:pointer;
+      font-size: 22px;
+      font-weight: 1000;
+      display:grid;
+      place-items:center;
+      transition: transform 180ms var(--easeOut), background 180ms var(--easeOut);
+    }
+    .arrow:hover{ background: rgba(255,255,255,.07); transform: translateY(-1px); }
+    .arrow:active{ transform: translateY(0px) scale(.99); }
+    .countBox{
+      min-width: 92px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      line-height:1.1;
+    }
+    .countNum{ font-size: 18px; font-weight: 1000; color: rgba(255,255,255,.92); }
+    .countLbl{ font-size: 12px; color: rgba(255,255,255,.54); margin-top: 2px; }
+
+    .btn{
+      border:0;
+      cursor:pointer;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-weight: 1000;
+      letter-spacing:.3px;
+      user-select:none;
+      transition: transform 180ms var(--easeOut), filter 180ms var(--easeOut);
+    }
+    .btn.play{
+      width: min(340px, 92%);
+      background: linear-gradient(180deg, var(--blue), var(--blue2));
+      color: rgba(234,245,255,.95);
+      box-shadow: 0 18px 40px rgba(11,120,214,.18);
+    }
+    .btn.play:hover{ filter: brightness(1.03); transform: translateY(-1px); }
+    .btn.play:active{ transform: translateY(0px) scale(.99); }
+    .btn.back{
+      margin-top: 10px;
+      background: linear-gradient(180deg, #a23b2a, var(--red));
+      color: rgba(255,241,239,.96);
+      box-shadow: 0 16px 34px rgba(162,59,42,.16);
+      padding: 10px 16px;
+    }
+    .btn.back:hover{ filter: brightness(1.03); transform: translateY(-1px); }
+    .btn.back:active{ transform: translateY(0px) scale(.99); }
+    .helper{
+      margin-top: 10px;
+      font-size: 12px;
+      color: rgba(255,255,255,.48);
+      line-height: 1.35;
+    }
+
+    /* =============== PENALTY VIEW =============== */
+    .penaltyScreen{ padding: 0; background: #0b0f1a; }
+    .stadiumStage{
+      height: min(760px, 85vh);
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(900px 420px at 50% 0%, rgba(190,240,255,.92), rgba(190,240,255,.25) 50%, transparent 70%),
+        linear-gradient(180deg,
+          #bfe7ff 0%,
+          #bfe7ff 18%,
+          #a7d8ff 30%,
+          #5f7ea8 31%,
+          #384a66 55%,
+          #1c2536 100%);
+    }
+    .multiWrap{
+      position:absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 72px;
+      width: min(640px, 92%);
+      z-index: 5;
+    }
+    .multiTrack{
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.50);
+      overflow:hidden;
+      box-shadow: 0 10px 20px rgba(0,0,0,.15);
+    }
+    .multiFill{
+      height:100%;
+      width: 0%;
+      background: rgba(255,255,255,.95);
+      border-radius: 999px;
+      transition: width 320ms var(--easeOut);
+    }
+    .multiDot{
+      position:absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 9px; height: 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.92);
+      opacity: .95;
+    }
+    .multiLabels{
+      margin-top: 10px;
+      display:flex;
+      justify-content:space-between;
+      font-weight: 1000;
+      color: rgba(0,55,120,.92);
+      text-shadow: 0 1px 0 rgba(255,255,255,.35);
+      font-size: 18px;
+      user-select:none;
+    }
+    .multiLabels span.active{
+      filter: drop-shadow(0 8px 12px rgba(0,0,0,.15));
+      color: rgba(0,70,160,.98);
+    }
+    .goalArea{
+      position:absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 160px;
+      width: min(640px, 92%);
+      height: calc(100% - 240px);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+      gap: 18px;
+    }
+    .goalFrame{
+      width: min(560px, 96%);
+      height: 260px;
+      position: relative;
+      border-radius: 18px;
+      border: 4px solid rgba(255,255,255,.75);
+      box-shadow: 0 18px 40px rgba(0,0,0,.22);
+      background: rgba(255,255,255,.12);
+      overflow:hidden;
+    }
+    .goalNet{
+      position:absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.22) 1px, transparent 1px) 0 0 / 26px 26px,
+        linear-gradient(0deg, rgba(255,255,255,.22) 1px, transparent 1px) 0 0 / 26px 26px;
+      opacity: .55;
+      pointer-events:none;
+    }
+    .targets{
+      position:absolute;
+      inset: 26px 26px 26px 26px;
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 12px;
+      padding: 2px;
+    }
+    .target{
+      width: 34px;
+      height: 34px;
+      justify-self: center;
+      align-self: center;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,.90);
+      background: rgba(255,255,255,.10);
+      box-shadow: 0 10px 16px rgba(0,0,0,.18) inset;
+      position:relative;
+      transition: transform 180ms var(--easeOut), background 180ms var(--easeOut);
+    }
+    .target::after{
+      content:"";
+      position:absolute;
+      inset: 7px;
+      border-radius:999px;
+      border: 2px solid rgba(255,255,255,.45);
+      opacity:.6;
+    }
+    .target.hit{
+      background: rgba(255,255,255,.22);
+      outline: 3px solid rgba(255,255,255,.30);
+      transform: scale(1.03);
+      box-shadow: 0 0 0 6px rgba(255,255,255,.10), 0 18px 30px rgba(0,0,0,.20) inset;
+    }
+    .ballPlaced{
+      position:absolute;
+      width: 30px;
+      height: 30px;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 30% 30%, #ffffff 0 35%, #e8e8e8 55%, #d5d5d5 80%, #c9c9c9 100%);
+      box-shadow:
+        0 12px 18px rgba(0,0,0,.30),
+        0 0 0 1px rgba(0,0,0,.25) inset;
+      pointer-events:none;
+      user-select:none;
+    }
+    .ballPlaced::before{
+      content:"";
+      position:absolute;
+      left:50%; top:50%;
+      width: 12px; height: 12px;
+      transform: translate(-50%, -50%) rotate(18deg);
+      background: #111;
+      clip-path: polygon(50% 0%, 95% 35%, 78% 92%, 22% 92%, 5% 35%);
+      opacity: .92;
+    }
+    .ballPlaced::after{
+      content:"";
+      position:absolute;
+      inset: 2px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 58%, rgba(0,0,0,.28) 59% 60%, transparent 61%),
+        conic-gradient(from 0deg,
+          transparent 0 20deg, rgba(0,0,0,.22) 20deg 22deg, transparent 22deg 70deg,
+          rgba(0,0,0,.22) 70deg 72deg, transparent 72deg 140deg,
+          rgba(0,0,0,.22) 140deg 142deg, transparent 142deg 210deg,
+          rgba(0,0,0,.22) 210deg 212deg, transparent 212deg 280deg,
+          rgba(0,0,0,.22) 280deg 282deg, transparent 282deg 360deg);
+      opacity: .55;
+      mix-blend-mode: multiply;
+    }
+    .kickBtn2{
+      border:0;
+      cursor:pointer;
+      padding: 14px 30px;
+      border-radius: 10px;
+      font-weight: 1000;
+      letter-spacing:.8px;
+      background: #e30000;
+      color: #fff;
+      box-shadow: 0 18px 40px rgba(227,0,0,.25);
+      user-select:none;
+      transition: transform 180ms var(--easeOut), filter 180ms var(--easeOut);
+    }
+    .kickBtn2:hover{ filter: brightness(1.03); transform: translateY(-1px); }
+    .kickBtn2:active{ transform: translateY(0px) scale(.99); }
+    .bottomPill{
+      position:absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 14px;
+      width: min(640px, 92%);
+      height: 78px;
+      border-radius: 48px;
+      background: rgba(0,0,0,.55);
+      box-shadow: 0 18px 40px rgba(0,0,0,.35);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .pillBack{
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border:0;
+      cursor:pointer;
+      background: rgba(255,255,255,.10);
+      color: rgba(255,255,255,.9);
+      font-weight: 1000;
+      font-size: 26px;
+      user-select:none;
+      transition: transform 180ms var(--easeOut), background 180ms var(--easeOut);
+    }
+    .pillBack:hover{ background: rgba(255,255,255,.16); transform: translateY(-1px); }
+    .pillBack:active{ transform: translateY(0px) scale(.99); }
+
+    /* Accessibility */
+    @media (prefers-reduced-motion: reduce){
+      *{ animation-duration: 1ms !important; transition-duration: 1ms !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Loading overlay -->
+    <div class="loader" id="loader" aria-hidden="true">
+      <div class="loaderCard" role="status" aria-live="polite">
+        <div class="loaderTop">
+          <div class="spinner" aria-hidden="true"></div>
+          <div class="loaderText">
+            <div class="loaderTitle" id="loaderTitle">Loading signals…</div>
+            <div class="loaderHint" id="loaderHint">Please wait while we connect to the WebApp session.</div>
+          </div>
+        </div>
+        <div class="progressTrack" aria-hidden="true"><div class="progressFill"></div></div>
+        <div class="loaderFooter">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <span class="pulseDot" aria-hidden="true"></span>
+            Live connection
+          </span>
+          <span>Complix_Signals</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="brandRow">
+        <div class="logoMark" aria-hidden="true"></div>
+        <div class="titleWrap">
+          <div class="title" id="appTitle">Complix_Signals</div>
+          <div class="subtitle">Telegram Mini App</div>
+        </div>
+      </div>
+
+      <div class="topActions">
+        <button class="icon-btn" id="menuBtn" title="Menu">⋮</button>
+        <button class="icon-btn" id="closeBtn" title="Close">✕</button>
+      </div>
+    </div>
+
+    <!-- VIEWS WRAPPER (for smoother transitions) -->
+    <div class="views">
+      <!-- MAIN VIEW -->
+      <div class="view active" id="mainView">
+        <div class="profile">
+          <div class="profileGrid">
+            <div class="userRow">
+              <div class="avatar" aria-hidden="true">
+                <div class="status-dot"></div>
+              </div>
+              <div class="userInfo">
+                <p class="userName" id="name">User</p>
+                <div class="userMeta">
+                  <span>ID: <b id="userId">—</b></span>
+                  <span>•</span>
+                  <span>Online</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+              <div class="badge">
+                <span class="badgeDot"></span>
+                WEB APP
+              </div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="field">
+              <input id="search" class="search" placeholder="Search games..." />
+              <select id="filter" class="select">
+                <option value="all">All</option>
+                <option value="hot">Hot</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="content">
+          <div class="grid" id="grid"></div>
+        </div>
+
+        <div class="footer">ComplixBot</div>
+      </div>
+
+      <!-- MINES VIEW -->
+      <div class="view" id="minesView">
+        <div class="mines-wrap">
+          <div class="mines-top">
+            <div class="mines-brand">
+              <div class="brand">Mines</div>
+              <div class="chipPill">5x5</div>
+            </div>
+
+            <button id="switchBtn" class="switchBtn" type="button">Switch to All</button>
+          </div>
+
+          <div class="board-wrap">
+            <div id="board" class="board"></div>
+          </div>
+
+          <div class="panel">
+            <div class="selector">
+              <button id="left" class="arrow" type="button" aria-label="Decrease mines">‹</button>
+              <div class="countBox">
+                <div id="countNum" class="countNum">1</div>
+                <div class="countLbl">mines</div>
+              </div>
+              <button id="right" class="arrow" type="button" aria-label="Increase mines">›</button>
+            </div>
+
+            <button id="playBtn" class="btn play" type="button">Play</button>
+            <div class="helper">
+              Tip: You can change the mines amount even after you press Play.<br/>
+              “Switch to All” shows all stars and bombs (X).
+            </div>
+
+            <div>
+              <button id="backBtn" class="btn back" type="button">Back</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PENALTY VIEW -->
+      <div class="view" id="penaltyView">
+        <div class="penaltyScreen">
+          <div class="stadiumStage">
+
+            <div class="multiWrap">
+              <div class="multiTrack">
+                <div class="multiFill" id="pFill"></div>
+                <div class="multiDot" style="left: 4%;"></div>
+                <div class="multiDot" style="left: 25%;"></div>
+                <div class="multiDot" style="left: 50%;"></div>
+                <div class="multiDot" style="left: 75%;"></div>
+                <div class="multiDot" style="left: 96%;"></div>
+              </div>
+
+              <div class="multiLabels" id="pLabels">
+                <span data-i="0">x2</span>
+                <span data-i="1">x4</span>
+                <span data-i="2">x12</span>
+                <span data-i="3">x20</span>
+                <span data-i="4">x32</span>
+              </div>
+            </div>
+
+            <div class="goalArea">
+              <div class="goalFrame" id="pGoalFrame">
+                <div class="goalNet"></div>
+                <div class="targets" id="pTargets"></div>
+              </div>
+
+              <button class="kickBtn2" id="pKick" type="button">KICK</button>
+            </div>
+
+            <div class="bottomPill">
+              <button class="pillBack" id="pBack" type="button">‹</button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div><!-- /views -->
+
+  </div>
+
+  <script>
+    /* ================= TELEGRAM INIT ================= */
+    const tg = window.Telegram?.WebApp;
+    const inTelegram = !!tg;
+
+    const haptic = (type = "light") => {
+      try { tg?.HapticFeedback?.impactOccurred(type); } catch(e){}
+    };
+
+    if (inTelegram) {
+      tg.ready();
+      tg.expand();
+      try { tg.setHeaderColor({ color: tg.themeParams.bg_color || "#0b0f1a" }); } catch(e){}
+    }
+
+    /* ================= LOADER (Signal Loading Screen) ================= */
+    const loaderEl = document.getElementById("loader");
+    const loaderTitleEl = document.getElementById("loaderTitle");
+    const loaderHintEl = document.getElementById("loaderHint");
+
+    function showLoader(title = "Loading signals…", hint = "Please wait while we connect to the WebApp session.") {
+      loaderTitleEl.textContent = title;
+      loaderHintEl.textContent = hint;
+      loaderEl.classList.add("on");
+      loaderEl.setAttribute("aria-hidden", "false");
+    }
+    function hideLoader() {
+      loaderEl.classList.remove("on");
+      loaderEl.setAttribute("aria-hidden", "true");
+    }
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    // short, realistic loading animation (no “fake prediction timers”)
+    async function runSignalLoad(title, hint) {
+      showLoader(title, hint);
+      // quick micro-delay feels premium and avoids flicker
+      await sleep(520 + Math.floor(Math.random() * 380));
+      hideLoader();
+    }
+
+    /* ================= VIEWS (Smoothed transitions) ================= */
+    const mainView = document.getElementById("mainView");
+    const minesView = document.getElementById("minesView");
+    const penaltyView = document.getElementById("penaltyView");
+    let currentView = "main";
+
+    function viewEl(name){
+      if (name === "main") return mainView;
+      if (name === "mines") return minesView;
+      return penaltyView;
+    }
+
+    function showView(name) {
+      if (name === currentView) return;
+
+      const fromEl = viewEl(currentView);
+      const toEl = viewEl(name);
+
+      // animate out current
+      fromEl.classList.remove("active");
+      fromEl.classList.add("leaving");
+
+      // animate in next (after a tiny tick so CSS applies clean)
+      toEl.classList.remove("leaving");
+      toEl.classList.add("active");
+
+      // cleanup leaving state
+      setTimeout(() => {
+        fromEl.classList.remove("leaving");
+        currentView = name;
+      }, 280);
+
+      if (name === "mines") resetMinesBoard();
+      if (name === "penalty") penaltyReset();
+
+      // Telegram Back button support
+      if (inTelegram) {
+        if (name === "main") tg.BackButton.hide();
+        else tg.BackButton.show();
+      }
+    }
+
+    if (inTelegram) {
+      tg.BackButton.onClick(() => showView("main"));
+      tg.BackButton.hide();
+    }
+
+    /* ================= MAIN GAME CARDS ================= */
+    const games = [
+      { id: "mines", title: "Mines", label: "MINES", hot: true,  desc: "5x5 grid • Stars + mines" },
+      { id: "penalty", title: "Penalty Shoot", label: "PENALTY", hot: false, desc: "Aim markers • Build multiplier" },
+    ];
+
+    const grid = document.getElementById("grid");
+    const search = document.getElementById("search");
+    const filter = document.getElementById("filter");
+
+    function renderGameCards(list){
+      grid.innerHTML = "";
+      list.forEach((g) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          ${g.hot ? `<div class="hot">HOT</div>` : ``}
+          <div class="thumb"><div class="thumbTitle">${g.label}</div></div>
+          <div class="card-body">
+            <div>
+              <p class="card-title">${g.title}</p>
+              <div class="card-sub">${g.desc}</div>
+            </div>
+            <button class="open-btn" data-id="${g.id}">OPEN</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll(".open-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          haptic("light");
+          const id = btn.dataset.id;
+
+          if (id === "mines") {
+            await runSignalLoad("Loading Mines…", "Initializing grid & session data.");
+            showView("mines");
+            return;
+          }
+
+          if (id === "penalty") {
+            await runSignalLoad("Loading Penalty Shoot…", "Preparing targets & multiplier track.");
+            showView("penalty");
+            return;
+          }
+        });
+      });
+    }
+
+    function applyMainFilters(){
+      const q = search.value.trim().toLowerCase();
+      const f = filter.value;
+
+      const out = games.filter(g => {
+        const matchesText =
+          g.title.toLowerCase().includes(q) ||
+          g.label.toLowerCase().includes(q) ||
+          g.desc.toLowerCase().includes(q);
+
+        const matchesFilter = (f === "all") || (f === "hot" && g.hot);
+        return matchesText && matchesFilter;
+      });
+
+      renderGameCards(out);
+    }
+
+    search.addEventListener("input", applyMainFilters);
+    filter.addEventListener("change", applyMainFilters);
+    renderGameCards(games);
+
+    /* ================= USER HEADER ================= */
+    const nameEl = document.getElementById("name");
+    const userIdEl = document.getElementById("userId");
+    if (inTelegram) {
+      const user = tg.initDataUnsafe?.user;
+      if (user) {
+        nameEl.textContent = user.first_name || user.username || "User";
+        userIdEl.textContent = user.id ?? "—";
+      }
+    }
+
+    /* ================= TOPBAR BUTTONS ================= */
+    document.getElementById("closeBtn").addEventListener("click", () => {
+      haptic("light");
+      if (inTelegram) tg.close();
+      else alert("Close (Telegram only).");
+    });
+
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      haptic("light");
+      if (inTelegram) {
+        tg.showPopup({
+          title: "Complix_Signals",
+          message: "Mini App Menu",
+          buttons: [{ id:"back", type:"close", text:"Close" }]
+        });
+      } else {
+        alert("Menu");
+      }
+    });
+
+    /* ================= MINES GAME ================= */
+    const SIZE = 5;
+    const TOTAL = SIZE * SIZE;
+    const STAR_COUNT = 5;
+    const mineOptions = [1, 3, 5, 7];
+
+    let mineIndex = 0;
+    let minesPlayed = false;
+    let minesShowAll = false;
+    let bombs = new Set();
+    let stars = new Set();
+
+    const boardEl = document.getElementById("board");
+    const countNumEl = document.getElementById("countNum");
+    const switchBtn = document.getElementById("switchBtn");
+    const playBtn = document.getElementById("playBtn");
+    const backBtn = document.getElementById("backBtn");
+    const leftBtn = document.getElementById("left");
+    const rightBtn = document.getElementById("right");
+
+    function randPickUnique(count, forbiddenSet = new Set()) {
+      const out = new Set();
+      while (out.size < count) {
+        const r = Math.floor(Math.random() * TOTAL);
+        if (!forbiddenSet.has(r)) out.add(r);
+      }
+      return out;
+    }
+
+    function starSVG(){
+      return `
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="starBody2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%"  stop-color="#FFE1A6"/>
+              <stop offset="28%" stop-color="#FFB35A"/>
+              <stop offset="58%" stop-color="#FF7A1E"/>
+              <stop offset="100%" stop-color="#E85B0E"/>
+            </linearGradient>
+            <linearGradient id="starStroke2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#C64A08"/>
+              <stop offset="100%" stop-color="#8B2D00"/>
+            </linearGradient>
+            <radialGradient id="starGloss2" cx="28%" cy="22%" r="55%">
+              <stop offset="0%" stop-color="rgba(255,255,255,.95)"/>
+              <stop offset="30%" stop-color="rgba(255,255,255,.35)"/>
+              <stop offset="62%" stop-color="rgba(255,255,255,0)"/>
+            </radialGradient>
+            <radialGradient id="starShade2" cx="70%" cy="78%" r="70%">
+              <stop offset="0%" stop-color="rgba(0,0,0,0)"/>
+              <stop offset="60%" stop-color="rgba(0,0,0,.10)"/>
+              <stop offset="100%" stop-color="rgba(0,0,0,.22)"/>
+            </radialGradient>
+          </defs>
+          <polygon id="starPoly2"
+            fill="url(#starBody2)"
+            stroke="url(#starStroke2)"
+            stroke-width="4"
+            stroke-linejoin="round"
+            points="50,6 61,36 93,36 67,54 77,86 50,68 23,86 33,54 7,36 39,36"
+          />
+          <use href="#starPoly2" fill="url(#starGloss2)" stroke="none"/>
+          <use href="#starPoly2" fill="url(#starShade2)" stroke="none"/>
+        </svg>
+      `;
+    }
+
+    function xSVG(){
+      return `
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="gX2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ff2a2a"/>
+              <stop offset="55%" stop-color="#ff7a7a"/>
+              <stop offset="100%" stop-color="#ffffff"/>
+            </linearGradient>
+          </defs>
+          <path d="M22 22 L78 78" stroke="url(#gX2)" stroke-width="18" stroke-linecap="round"/>
+          <path d="M78 22 L22 78" stroke="url(#gX2)" stroke-width="18" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function reRollForCurrentMineCount(){
+      const mineCount = mineOptions[mineIndex];
+      bombs = randPickUnique(mineCount);
+      stars = randPickUnique(STAR_COUNT, bombs);
+    }
+
+    function renderMines() {
+      countNumEl.textContent = mineOptions[mineIndex];
+      boardEl.innerHTML = "";
+
+      for (let i = 0; i < TOTAL; i++) {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+
+        if (minesPlayed) {
+          const isBomb = bombs.has(i);
+
+          // Normal: show only 5 stars.
+          // Show All: show ALL safe as stars + bombs as X.
+          const showStar = minesShowAll ? (!isBomb) : stars.has(i);
+          const showBomb = minesShowAll ? isBomb : false;
+
+          if (showStar) {
+            tile.classList.add("reveal", "win"); // ✅ glowing winning tiles
+            tile.innerHTML = `<div class="symbol star">${starSVG()}</div>`;
+          } else if (showBomb) {
+            tile.classList.add("reveal");
+            tile.innerHTML = `<div class="symbol x">${xSVG()}</div>`;
+          }
+        }
+
+        boardEl.appendChild(tile);
+      }
+
+      // mine count can change even after Play
+      leftBtn.disabled = false;
+      rightBtn.disabled = false;
+
+      switchBtn.style.opacity = minesPlayed ? 1 : 0.45;
+      switchBtn.style.cursor = minesPlayed ? "pointer" : "not-allowed";
+    }
+
+    function resetMinesBoard() {
+      minesPlayed = false;
+      minesShowAll = false;
+      bombs = new Set();
+      stars = new Set();
+      switchBtn.classList.remove("on");
+      switchBtn.textContent = "Switch to All";
+      mineIndex = 0;
+      renderMines();
+    }
+
+    async function minesPlay() {
+      haptic("medium");
+      await runSignalLoad("Generating Mines grid…", "Placing stars and mines.");
+      minesPlayed = true;
+      reRollForCurrentMineCount();
+      renderMines();
+    }
+
+    function minesToggleAll() {
+      if (!minesPlayed) return;
+      haptic("light");
+      minesShowAll = !minesShowAll;
+      switchBtn.classList.toggle("on", minesShowAll);
+      switchBtn.textContent = minesShowAll ? "Switch to 5" : "Switch to All";
+      renderMines();
+    }
+
+    // Mine count changes even after Play (instant reroll)
+    leftBtn.addEventListener("click", () => {
+      haptic("light");
+      mineIndex = (mineIndex - 1 + mineOptions.length) % mineOptions.length;
+      if (minesPlayed) reRollForCurrentMineCount();
+      renderMines();
+    });
+    rightBtn.addEventListener("click", () => {
+      haptic("light");
+      mineIndex = (mineIndex + 1) % mineOptions.length;
+      if (minesPlayed) reRollForCurrentMineCount();
+      renderMines();
+    });
+
+    playBtn.addEventListener("click", minesPlay);
+    switchBtn.addEventListener("click", minesToggleAll);
+    backBtn.addEventListener("click", () => { haptic("light"); showView("main"); });
+
+    renderMines();
+
+    /* ================= PENALTY SHOOT ================= */
+    const pTargets = document.getElementById("pTargets");
+    const pKick = document.getElementById("pKick");
+    const pBack = document.getElementById("pBack");
+    const pFill = document.getElementById("pFill");
+    const pLabels = document.getElementById("pLabels");
+    const pGoalFrame = document.getElementById("pGoalFrame");
+
+    const pMultipliers = ["x2","x4","x12","x20","x32"];
+    let pKickCount = 0;
+    let pTargetNodes = [];
+    let placedBallEl = null;
+
+    function penaltyBuildTargets(){
+      pTargets.innerHTML = "";
+      pTargetNodes = [];
+      for (let i = 0; i < 15; i++){
+        const d = document.createElement("div");
+        d.className = "target";
+        pTargets.appendChild(d);
+        pTargetNodes.push(d);
+      }
+    }
+
+    function penaltySetUI(){
+      const step = pKickCount === 0 ? -1 : Math.min(pKickCount - 1, 4);
+      const width = step < 0 ? 0 : ((step + 1) / pMultipliers.length) * 100;
+
+      pFill.style.width = width + "%";
+      [...pLabels.querySelectorAll("span")].forEach(s => {
+        const i = Number(s.dataset.i);
+        s.classList.toggle("active", i === step);
+      });
+    }
+
+    function removePlacedBall(){
+      if (placedBallEl && placedBallEl.parentNode) placedBallEl.parentNode.removeChild(placedBallEl);
+      placedBallEl = null;
+    }
+
+    function placeBallAtTarget(target){
+      removePlacedBall();
+      const ball = document.createElement("div");
+      ball.className = "ballPlaced";
+
+      const frameRect = pGoalFrame.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const x = (targetRect.left - frameRect.left) + (targetRect.width / 2.6);
+      const y = (targetRect.top - frameRect.top) + (targetRect.height / 2.6);
+
+      ball.style.left = `${x}px`;
+      ball.style.top = `${y}px`;
+
+      pGoalFrame.appendChild(ball);
+      placedBallEl = ball;
+    }
+
+    function penaltyReset(){
+      pKickCount = 0;
+      penaltyBuildTargets();
+      pTargetNodes.forEach(n => n.classList.remove("hit"));
+      removePlacedBall();
+      penaltySetUI();
+    }
+
+    async function penaltyKick(){
+      haptic("medium");
+
+      // reset AFTER one full bar
+      if (pKickCount >= 5) penaltyReset();
+
+      // very quick “signal” loader (no fake prediction timing)
+      await runSignalLoad("Processing kick…", "Selecting target and updating multiplier.");
+
+      pKickCount += 1;
+      penaltySetUI();
+
+      const idx = Math.floor(Math.random() * pTargetNodes.length);
+      pTargetNodes.forEach(n => n.classList.remove("hit"));
+      const target = pTargetNodes[idx];
+      target.classList.add("hit");
+      placeBallAtTarget(target);
+    }
+
+    pKick.addEventListener("click", penaltyKick);
+    pBack.addEventListener("click", () => { haptic("light"); showView("main"); });
+
+    /* ================= START ================= */
+    showView("main");
+  </script>
+</body>
+</html>
